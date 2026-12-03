@@ -1,4 +1,4 @@
-// ABOUTME: Integration test: OPE and atproto spaces end to end, on Bluesky's own spaces-alpha PDS
+// ABOUTME: Integration test: OPE and atproto spaces end to end, on Bluesky's reference PDS
 // ABOUTME: run in-process (@atproto/dev-env). Not mocked: the PDS signs readers in and calls our server.
 
 // The whole path, in order:
@@ -96,7 +96,7 @@ before(async () => {
   const account = (name) => xrpc("com.atproto.server.createAccount", { body: { handle: `${name}.test`, email: `${name}@test.com`, password: `${name}-pass` } });
   publisher = await account("publisher");
   ada = await account("ada");
-  space = `at://${publisher.did}/space/${SPACE_TYPE}/${SKEY}`;
+  space = `at:space/${publisher.did}/${SPACE_TYPE}/${SKEY}`;
 
   // Our License Server, configured to manage the publisher's space.
   process.env.OPE_ISSUER = `http://localhost:${LS_PORT}`;
@@ -134,7 +134,7 @@ describe("Linking an atproto account by signing in with it", () => {
   });
 });
 
-describe("A space on Bluesky's spaces-alpha PDS, managed by the License Server", () => {
+describe("A space on Bluesky's reference PDS, managed by the License Server", () => {
   let held; // a credential issued while ada was subscribed
 
   before(() => {

@@ -4,7 +4,7 @@ Running code for every role in [Open Portable Entitlement (OPE)](https://feedspe
 
 **See it live:** the [demo blog](https://ope-demo.jason-e0e.workers.dev), its [reader app](https://ope-demo.jason-e0e.workers.dev/reader/), the [space app](https://ope-demo.jason-e0e.workers.dev/space-app/) (one app, several users, each checked separately), and a [walkthrough with screenshots](https://feedspec.org/ope/demo/).
 
-Aligned with **OPE spec v0.2** (proposed, open for comment). The v0.1 demo lives on the [`v0.1` branch](../../tree/v0.1).
+Aligned with **OPE spec v0.2**. The v0.1 demo lives on the [`v0.1` branch](../../tree/v0.1).
 
 ## What OPE does, in one paragraph
 
@@ -104,13 +104,13 @@ It is also an atproto space's managing app (see [AT Protocol](#at-protocol)). St
 
 ```bash
 cd ope-blog && npm test                       # the publisher's checks, against a fake License Server (26 tests)
-cd ope-license-server && npm test             # unit tests (21) and the end-to-end suite with a real publisher,
+cd ope-license-server && npm test             # unit tests (22) and the end-to-end suite with a real publisher,
                                               #   License Server, and client (27), then that suite again on the Netlify shim
 cd ope-license-server && npm run test:cloudflare   # the end-to-end suite in Cloudflare's local runtime
-cd ope-license-server && npm run test:spaces       # OPE and atproto spaces on Bluesky's spaces-alpha PDS (19)
+cd ope-license-server && npm run test:spaces       # OPE and atproto spaces on Bluesky's reference PDS (19)
 ```
 
-The end-to-end suite covers the Web profile too: unlocking on the blog, skipping consent for a returning subscriber, refusing a tampered sign-in, and locking posts again once the subscription is cancelled. `test:spaces` installs about 460 MB of Bluesky's alpha packages into `ope-license-server/integration/`. Its account-linking tests use Playwright when it's installed and are skipped otherwise.
+The end-to-end suite covers the Web profile too: unlocking on the blog, skipping consent for a returning subscriber, refusing a tampered sign-in, and locking posts again once the subscription is cancelled. `test:spaces` installs about 390 MB of Bluesky's packages into `ope-license-server/integration/`. Its account-linking tests use Playwright when it's installed and are skipped otherwise.
 
 ## Spec coverage
 
@@ -127,7 +127,7 @@ The end-to-end suite covers the Web profile too: unlocking on the blog, skipping
 | §17 | Entitlement records; cancelling revokes outstanding tokens | License Server |
 | Feeds profile | `_ope` blocks in JSON Feed, channel and item Offers | plugin, ope-blog |
 | Web profile | Sign-in from the publisher's server as a confidential client, an `HttpOnly` access cookie, the header-then-cookie check order | plugin, License Server, ope-blog |
-| Profile E (notes) | The License Server as an atproto space's managing app, and account linking with atproto OAuth (prototype; atproto spaces are alpha) | License Server |
+| Profile E (notes) | The License Server as an atproto space's managing app, and account linking with atproto OAuth (prototype; atproto spaces are in beta) | License Server |
 
 Not in this demo yet: `limit` Entitlements end to end (the publisher counts them, but the License Server only sells `access`), group Entitlements, bundles, agents, real accounts (sign-in takes any name), and real payment. A production-grade License Server is tracked in [open-portable-entitlement#11](https://github.com/shellen/open-portable-entitlement/issues/11).
 
@@ -176,19 +176,19 @@ Both the publisher and the License Server run on Cloudflare Workers (`wrangler.j
 
 [`atproto-example/`](./atproto-example/) shows how a publisher on the AT Protocol could keep subscriber-only posts in an **atproto space**, with the OPE License Server deciding who reads them. Under atproto's `managedspace` policy, a space asks a "managing app" whether each account may read. The License Server is that app, and answers from the reader's OPE subscription. The page is also on the demo blog at `/atproto/`, and the spec's Profile E notes describe the same design.
 
-atproto spaces are in **alpha** (since August 20, 2026). Bluesky expects the launch within weeks, and breaking changes still land.
+atproto spaces have been in **public beta** since December 1, 2026: built into the reference PDS (0.6.0 and later) and enabled across Bluesky's hosts and many others. Bluesky aims to keep changes backward compatible from here.
 
 **What works**
 - **Linking an account by signing in, live.** On the License Server's account page, a subscriber signs in with their atproto account (atproto OAuth, scope `atproto`: identity only). The License Server keeps the account's DID and nothing else. It first checks that the server vouching for the account is the one the account's own PDS names. This works on the live demo with a real Bluesky account: on November 12, 2026, a bsky.social account was linked there. That account is hosted on one of Bluesky's PDSes, which names bsky.social as its authorization server. Try it at `/account` on the [live License Server](https://ope-license-server.jason-e0e.workers.dev/account).
-- **The managing app.** The License Server has a `did:web` identity, and answers the space host's `checkAccess` (the proposal's name, used by the alpha since November 12). It still answers `checkUserAccess`, the November 5 alpha's name, in that version's shape. It checks that each request is signed by the space's owner (atproto service auth), reading the owner's key from `plc.directory` or a `did:web` document.
-- **The whole path, tested against Bluesky's own spaces-alpha PDS** run locally (`npm run test:spaces` in `ope-license-server`):
+- **The managing app.** The License Server has a `did:web` identity, and answers the space host's `checkAccess` (the beta's name). It accepts space addresses in the beta's `at:space/…` form and the alpha's `at://…/space/…` form, and still answers `checkUserAccess`, the November 5 alpha's name, in that version's shape. It checks that each request is signed by the space's owner (atproto service auth), reading the owner's key from `plc.directory` or a `did:web` document.
+- **The whole path, tested against Bluesky's reference PDS with spaces** run locally (`npm run test:spaces` in `ope-license-server`):
   1. A subscriber links their account through the PDS's real sign-in page.
   2. The publisher writes posts into a space naming the License Server as its managing app.
   3. The PDS asks the License Server before issuing a space credential.
   4. An app reads the posts with that credential.
 
-  Unsubscribed, cancelled, and unlinked readers are refused. The tests run against the alpha published November 12, 2026.
-- **A multi-user app that checks each user** ([`atproto-example/space-app.mjs`](./atproto-example/space-app.mjs), tested in `ope-license-server/integration/space-app.test.js`). Under the proposal, a space credential admits an *app*, not each reader. So the app syncs the space once, using one subscriber's session, and then checks each of its users separately. It shows a user the posts only while it holds a License Token for that user covering the space's Asset, and refreshes the token to re-check. Against the alpha PDS, with the real License Server:
+  Unsubscribed, cancelled, and unlinked readers are refused. The tests run against PDS 0.6.1 (`@atproto/dev-env` 0.7.29), the beta of December 1, 2026.
+- **A multi-user app that checks each user** ([`atproto-example/space-app.mjs`](./atproto-example/space-app.mjs), tested in `ope-license-server/integration/space-app.test.js`). Under the proposal, a space credential admits an *app*, not each reader. So the app syncs the space once, using one subscriber's session, and then checks each of its users separately. It shows a user the posts only while it holds a License Token for that user covering the space's Asset, and refreshes the token to re-check. Against the beta PDS, with the real License Server:
   - a subscriber sees the posts;
   - another user of the same app, with no subscription, doesn't, though the app holds the posts;
   - a user who subscribes from the app sees them without ever linking an atproto account;
@@ -200,21 +200,21 @@ atproto spaces are in **alpha** (since August 20, 2026). Bluesky expects the lau
   - sync once for one subscriber;
   - switch users to see who the app shows the posts to.
 
-  On the hosted blog the space is a labeled stand-in: no atproto space can run there, so the app syncs the blog's subscriber-only posts with one subscriber's License Token. Each user's view is still checked with their own token. Locally, `npm run space-app` in `ope-license-server/integration` serves the same page against a real space on Bluesky's alpha PDS. There, syncing is refused until the chosen user subscribes, because the License Server, as managing app, says no.
+  On the hosted blog the space is a labeled stand-in: no atproto space can run there, so the app syncs the blog's subscriber-only posts with one subscriber's License Token. Each user's view is still checked with their own token. Locally, `npm run space-app` in `ope-license-server/integration` serves the same page against a real space on Bluesky's reference PDS. There, syncing is refused until the chosen user subscribes, because the License Server, as managing app, says no.
 - It runs on Cloudflare Workers, alongside the rest of the License Server.
 
 **What doesn't yet**
-- **No hosted space.** It hasn't run against a space on a hosted PDS: the alpha server is invite-only.
+- **No hosted space yet.** It hasn't run against a space on a hosted PDS. Since the beta, hosted PDSes support spaces, so this is now possible.
 - **A real space on the hosted blog.** The live space app uses a stand-in, and the reader app doesn't open spaces.
 - **Which Asset a space stands for is configuration.** The License Server and the app are each told which OPE Asset a space corresponds to. Nothing published in the space says so yet (an open question in the spec's Profile E notes).
 - **Live access isn't configured.** The live License Server doesn't manage any space until `OPE_MANAGED_SPACES` is set. A linked account has no visible effect until then.
-- **Linking in local runs is untested against Bluesky.** Locally, the License Server uses atproto's loopback client (`http://localhost`), which the test exercises against the alpha PDS, but not against bsky.social.
+- **Linking in local runs is untested against Bluesky.** Locally, the License Server uses atproto's loopback client (`http://localhost`), which the test exercises against the reference PDS, but not against bsky.social.
 - **Cancellation waits for credentials to expire.** Only the publisher's PDS can revoke a space credential early. When a subscription ends, the License Server refuses new credentials at once, and one already issued lasts until it expires (10 minutes by default).
-- **The API may change.** Method names and shapes are still moving in the alpha.
+- **The API may still change.** The beta aims to stay backward compatible, but it is a beta.
 
 ## Spec
 
-[Open Portable Entitlement v0.2 (proposed)](https://feedspec.org/ope/spec/0.2/). Comments: [open-portable-entitlement#23](https://github.com/shellen/open-portable-entitlement/issues/23).
+[Open Portable Entitlement v0.2](https://feedspec.org/ope/spec/0.2/).
 
 ## License
 

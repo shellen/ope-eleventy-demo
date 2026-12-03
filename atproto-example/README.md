@@ -8,7 +8,7 @@ Open `index.html` in a browser, or see it on the demo blog at `/atproto/`. The s
 
 - **The idea:** a space under atproto's `managedspace` policy hands each "may this account read?" decision to a managing app. The License Server is that app, and answers from the reader's OPE subscription.
 - **A live address builder:** type a publisher's handle. The page resolves their DID (Bluesky's public API) and shows:
-  - the space address: `at://<publisher DID>/space/<type>/<key>`;
+  - the space address: `at:space/<publisher DID>/<type>/<key>`;
   - a sample record address in the space;
   - the space's policy, naming the License Server as managing app;
   - the License Server's matching `OPE_MANAGED_SPACES` setting.
@@ -20,19 +20,19 @@ The License Server side is a working prototype: `ope-license-server/atproto.js` 
 
 ## Status
 
-atproto spaces are in alpha (proposal 0016, alpha since August 20, 2026), with breaking changes still landing.
+atproto spaces (proposal 0016) have been in public beta since December 1, 2026, built into the reference PDS and enabled across Bluesky's hosts and many others.
 
 **Works:**
 - **Account linking by signing in.** On the License Server's account page, a subscriber signs in with their atproto account (atproto OAuth, scope `atproto`: identity only). The License Server keeps the DID, after checking that the server vouching for it is the one the DID's own PDS names, and throws the tokens away. It works on the live demo with a real Bluesky account (first linked November 12, 2026).
-- **The managing app.** The License Server answers a space's access checks, with signatures checked against the space owner's DID key. It answers `checkAccess`, the proposal's name and the alpha's since November 12, and still answers `checkUserAccess`, the November 5 alpha's name.
-- **The whole path, tested against Bluesky's own spaces-alpha PDS** run locally (`npm run test:spaces` in `ope-license-server`):
+- **The managing app.** The License Server answers a space's access checks, with signatures checked against the space owner's DID key. It answers `checkAccess`, the beta's name, accepting space addresses in the beta's and the alpha's forms, and still answers `checkUserAccess`, the November 5 alpha's name.
+- **The whole path, tested against Bluesky's reference PDS with spaces (0.6.1, the beta)** run locally (`npm run test:spaces` in `ope-license-server`):
   1. The subscriber links their account through the PDS's real sign-in page.
   2. The publisher creates the space and writes posts into it.
   3. An app gets a space credential for the subscriber.
   4. The app reads the posts, signing each request with the credential's key (RFC 9421).
 
   Unsubscribed, cancelled, and unlinked readers are refused, and so is a request signed with the wrong key.
-- **A multi-user app that checks each user** ([`atproto-example/space-app.mjs`](./space-app.mjs), tested in `ope-license-server/integration/space-app.test.js`). Under the proposal, a space credential admits an *app*, not each reader. So the app syncs the space once, using one subscriber's session, and then checks each of its users separately. It shows a user the posts only while it holds a License Token for that user covering the space's Asset, and refreshes the token to re-check. Against the alpha PDS, with the real License Server:
+- **A multi-user app that checks each user** ([`atproto-example/space-app.mjs`](./space-app.mjs), tested in `ope-license-server/integration/space-app.test.js`). Under the proposal, a space credential admits an *app*, not each reader. So the app syncs the space once, using one subscriber's session, and then checks each of its users separately. It shows a user the posts only while it holds a License Token for that user covering the space's Asset, and refreshes the token to re-check. Against the beta PDS, with the real License Server:
   - a subscriber sees the posts;
   - another user of the same app, with no subscription, doesn't, though the app holds the posts;
   - a user who subscribes from the app sees them without ever linking an atproto account;
@@ -44,15 +44,15 @@ atproto spaces are in alpha (proposal 0016, alpha since August 20, 2026), with b
   - sync once for one subscriber;
   - switch users to see who the app shows the posts to.
 
-  On the hosted blog the space is a labeled stand-in: no atproto space can run there, so the app syncs the blog's subscriber-only posts with one subscriber's License Token. Each user's view is still checked with their own token. Locally, `npm run space-app` in `../ope-license-server/integration` serves the same page against a real space on Bluesky's alpha PDS. There, syncing is refused until the chosen user subscribes, because the License Server, as managing app, says no.
+  On the hosted blog the space is a labeled stand-in: no atproto space can run there, so the app syncs the blog's subscriber-only posts with one subscriber's License Token. Each user's view is still checked with their own token. Locally, `npm run space-app` in `../ope-license-server/integration` serves the same page against a real space on Bluesky's reference PDS. There, syncing is refused until the chosen user subscribes, because the License Server, as managing app, says no.
 
 **Doesn't yet:**
-- **A hosted space.** The alpha server is invite-only.
+- **A hosted space.** Not yet tried; since the beta, hosted PDSes support spaces.
 - **Live access.** The live License Server manages no space until `OPE_MANAGED_SPACES` is set.
 - **A real space on the hosted blog.** The live space app syncs a stand-in; only local runs sync a real space.
 - **Which Asset a space stands for is configuration**, given to both the License Server and the app.
 - **Early cancellation.** Only the space's authority (the publisher's PDS) can revoke a credential before it expires. So a cancellation stops new credentials at once, and a credential already issued lasts its lifetime: 10 minutes by default.
-- **A stable API.**
+- **A stable API.** The beta aims to stay backward compatible, but it is a beta.
 
 How an app reads a managed space, as the test does it:
 
@@ -81,5 +81,5 @@ The previous version of this page (OPE v0.1: a Bluesky `did:plc` as the publishe
 ## Sources
 
 - [atproto permissioned data proposal (0016)](https://github.com/bluesky-social/proposals/tree/main/0016-permissioned-data)
-- [Spaces alpha announcement](https://atproto.com/blog/atproto-spaces-alpha)
-- [OPE v0.2 draft](https://feedspec.org/ope/spec/0.2/), Profile E
+- [Spaces public beta announcement](https://atproto.com/blog/the-spaces-public-beta-is-now-live)
+- [OPE v0.2](https://feedspec.org/ope/spec/0.2/), Profile E

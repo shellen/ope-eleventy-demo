@@ -10,7 +10,9 @@ const PORT = 4396;
 const BASE = `http://localhost:${PORT}`;
 const SCOPE = "http://localhost:8080/posts/";
 const PUBLISHER = "did:plc:publisherxyz";
-const SPACE = `at://${PUBLISHER}/space/com.example.blog.post/main`;
+const SPACE = `at:space/${PUBLISHER}/com.example.blog.post/main`;
+// The same space in the alpha's URI form, which configuration may still use.
+const ALPHA_SPACE = `at://${PUBLISHER}/space/com.example.blog.post/main`;
 
 process.env.OPE_ISSUER = BASE;
 process.env.PORT = String(PORT);
@@ -79,8 +81,17 @@ describe("ATProto profile prototype: License Server as a space's managing app", 
 
   it("answers no for a space it doesn't manage", async () => {
     seed();
-    const other = `at://${PUBLISHER}/space/com.example.blog.post/other`;
+    const other = `at:space/${PUBLISHER}/com.example.blog.post/other`;
     assert.deepEqual((await ask({ space: other })).body, { read: false, write: false });
+  });
+
+  it("matches a space whichever URI form the host or the configuration uses", async () => {
+    seed();
+    assert.deepEqual((await ask({ space: ALPHA_SPACE })).body, { read: true, write: false });
+    const { parseSpaceRef } = await import("../atproto.js");
+    assert.equal(parseSpaceRef(ALPHA_SPACE).ref, SPACE);
+    assert.deepEqual(parseSpaceRef(SPACE), { authority: PUBLISHER, type: "com.example.blog.post", skey: "main", ref: SPACE });
+    assert.equal(parseSpaceRef(`at:space/${PUBLISHER}/com.example.blog.post`), null);
   });
 
   it("answers the November 5 alpha's checkUserAccess, one access level at a time", async () => {

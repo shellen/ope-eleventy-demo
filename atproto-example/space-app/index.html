@@ -189,12 +189,12 @@
 
   function sourceNote() {
     if (realSpace) {
-      $("source-note").innerHTML = `A real atproto space on Bluesky's spaces-alpha PDS, run locally: <strong>${esc(config.source.space)}</strong>. Syncing uses the chosen user's atproto session, and the space asks the License Server whether that user's subscription admits the app.${config.note ? ` ${esc(config.note)}` : ""}`;
+      $("source-note").innerHTML = `A real atproto space on Bluesky's reference PDS, run locally: <strong>${esc(config.source.space)}</strong>. Syncing uses the chosen user's atproto session, and the space asks the License Server whether that user's subscription admits the app.${config.note ? ` ${esc(config.note)}` : ""}`;
     } else {
       $("source-note").innerHTML = `The space is a stand-in: the blog's <strong>subscriber-only posts</strong>.`;
       const s = $("stand-in");
       s.hidden = false;
-      s.innerHTML = `No atproto space can run on this hosted demo (Bluesky's spaces alpha is invite-only). So the app syncs the blog's subscriber-only posts with one connected user's License Token, the way it would sync a space with one subscriber's session. Everything after that is the same: each user's view is checked with their own token. Locally, the same app syncs a real space: <code>npm run space-app</code> in <code>ope-license-server/integration</code>.`;
+      s.innerHTML = `No atproto space is set up for this hosted demo yet. So the app syncs the blog's subscriber-only posts with one connected user's License Token, the way it would sync a space with one subscriber's session. Everything after that is the same: each user's view is checked with their own token. Locally, the same app syncs a real space: <code>npm run space-app</code> in <code>ope-license-server/integration</code>.`;
     }
   }
 

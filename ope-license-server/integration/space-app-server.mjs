@@ -1,10 +1,10 @@
-// ABOUTME: Runs the space app page against a real atproto space, locally: Bluesky's spaces-alpha
+// ABOUTME: Runs the space app page against a real atproto space, locally: Bluesky's reference
 // ABOUTME: PDS (@atproto/dev-env), the License Server as the space's managing app, and a publisher.
 
 // npm run space-app   (in ope-license-server/integration), then open the URL it prints.
 //
 // What it starts:
-//   - a spaces-alpha PDS with a publisher's managed space holding three posts, and three
+//   - a PDS with a publisher's managed space holding three posts, and three
 //     readers' atproto accounts (Ada, Bobby, Carol);
 //   - the License Server on :4000, managing that space, with each reader's atproto
 //     account linked to the License Server account of the same name;
@@ -45,7 +45,7 @@ const createAccount = (handle) => xrpc("com.atproto.server.createAccount", { bod
 const publisher = await createAccount("publisher");
 const readers = {};
 for (const name of READERS) readers[name] = await createAccount(`${name.toLowerCase()}reader`);
-const space = `at://${publisher.did}/space/${SPACE_TYPE}/subscribers`;
+const space = `at:space/${publisher.did}/${SPACE_TYPE}/subscribers`;
 
 // The License Server, managing the space.
 process.env.OPE_ISSUER = `http://localhost:${LS_PORT}`;
@@ -100,7 +100,7 @@ pub.get("/", (_req, res) => res.redirect("/space-app/"));
 await new Promise((resolve) => pub.listen(PUB_PORT, resolve));
 
 console.log(`
-  Space app, against a real atproto space on Bluesky's spaces-alpha PDS:
+  Space app, against a real atproto space on Bluesky's reference PDS:
 
     ${PUB}/space-app/
 

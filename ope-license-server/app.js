@@ -423,8 +423,9 @@ app.use(express.json());
 // (Web profile). Apps may be native, extensions, or pages on any origin.
 const PUBLIC_PATHS = ["/.well-known/oauth-authorization-server", "/jwks.json", "/register", "/token", "/revoke", "/.well-known/did.json"];
 
-// ── ATProto profile prototype (spec Profile E notes; atproto spaces are alpha) ──
-// OPE_MANAGED_SPACES: [{ "space": "at://<publisher DID>/space/<type>/<skey>", "resource": "<OPE resource>" }]
+// ── ATProto profile prototype (spec Profile E notes; atproto spaces are in beta) ──
+// OPE_MANAGED_SPACES: [{ "space": "at:space/<publisher DID>/<type>/<skey>", "resource": "<OPE resource>" }]
+// (The alpha's form, at://<publisher DID>/space/<type>/<skey>, still matches.)
 // A publisher sets its space's managingApp to this server's did:web#ope_space_manager.
 const MANAGED_SPACES = (() => {
   try { return JSON.parse(process.env.OPE_MANAGED_SPACES || "[]"); } catch { return []; }

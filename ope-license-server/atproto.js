@@ -1,14 +1,14 @@
 // ABOUTME: Prototype of OPE's future ATProto profile: the License Server as an atproto space's
 // ABOUTME: "managing app", answering com.atproto.managedspace.checkAccess from OPE Entitlements.
 
-// atproto spaces (proposal 0016) are alpha. A space under the `managedspace` policy
+// atproto spaces (proposal 0016) are in public beta. A space under the `managedspace` policy
 // asks its managing app, for each reader, whether they may read or write. Here the
 // answer comes from the reader's OPE Entitlement. See the spec's Profile E notes.
 
 import { verifySignature, formatDidKey, multibaseToBytes, parseMultikey, P256_JWT_ALG, SECP256K1_JWT_ALG } from "@atproto/crypto";
 
 export const CHECK_ACCESS = "com.atproto.managedspace.checkAccess";
-// The November 5 alpha called it checkUserAccess; answer both while the alpha settles.
+// The November 5 alpha called it checkUserAccess; still answered, in that version's shape.
 export const CHECK_USER_ACCESS = "com.atproto.managedspace.checkUserAccess";
 export const SERVICE_ID = "ope_space_manager";
 
@@ -86,10 +86,20 @@ export function didWebFor(issuer) {
   return "did:web:" + encodeURIComponent(u.host);
 }
 
-// "at://did:plc:abc/space/blog.example.post/main" → { authority, type, skey }
+// A space-ref → { authority, type, skey, ref }, where ref is the canonical form.
+//   beta:  "at:space/did:plc:abc/blog.example.post/main"
+//   alpha: "at://did:plc:abc/space/blog.example.post/main"
+// Both are accepted, so configuration written for the alpha keeps working.
+const SPACE_REF = /^at:space\/(did:[a-z]+:[^/]+)\/([^/]+)\/([^/]+)$/;
+const ALPHA_SPACE_REF = /^at:\/\/(did:[a-z]+:[^/]+)\/space\/([^/]+)\/([^/]+)$/;
 export function parseSpaceRef(ref) {
-  const m = /^at:\/\/(did:[a-z]+:[^/]+)\/space\/([^/]+)\/([^/]+)$/.exec(ref || "");
-  return m ? { authority: decodeURIComponent(m[1]), type: m[2], skey: m[3] } : null;
+  const m = SPACE_REF.exec(ref || "") || ALPHA_SPACE_REF.exec(ref || "");
+  if (!m) return null;
+  const parsed = { authority: decodeURIComponent(m[1]), type: m[2], skey: m[3] };
+  return { ...parsed, ref: formatSpaceRef(parsed) };
+}
+export function formatSpaceRef({ authority, type, skey }) {
+  return `at:space/${authority}/${type}/${skey}`;
 }
 
 // options:
@@ -112,17 +122,17 @@ export function createSpaceManager({ issuer, spaces, entitled, resolveKey }) {
     };
   }
 
-  // Express handler for both method names. The alpha has shipped two shapes:
-  //   checkUserAccess (alpha of Nov 5):    ?space&user&access=read|write → { authorized }
-  //   checkAccess (alpha of Nov 12, and the proposal):
+  // Express handler for both method names:
+  //   checkAccess (the beta, and the alpha since Nov 12):
   //                                       ?space[&repo][&clientId]      → { read, write }
-  // repo is absent for an anonymous read, clientId for writes.
+  //   checkUserAccess (alpha of Nov 5):    ?space&user&access=read|write → { authorized }
+  // The host sends repo and clientId when it has them: repo is absent for an anonymous read.
   async function checkAccess(req, res) {
     const lxm = req.path.endsWith(CHECK_USER_ACCESS) ? CHECK_USER_ACCESS : CHECK_ACCESS;
     const space = String(req.query.space || "");
     const reader = String(req.query.repo || req.query.user || "");
     const ref = parseSpaceRef(space);
-    const managed = spaces.find((s) => s.space === space);
+    const managed = ref && spaces.find((s) => parseSpaceRef(s.space)?.ref === ref.ref);
     if (!ref || (reader && !reader.startsWith("did:"))) {
       return res.status(400).json({ error: "InvalidRequest", message: "space must be a space-ref, and repo a DID" });
     }
