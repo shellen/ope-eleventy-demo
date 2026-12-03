@@ -11,7 +11,7 @@ npm install
 OPE_RS_CLIENT_SECRET=dev-secret npm start      # http://localhost:4000
 npm test                                        # unit tests, then the end-to-end suite twice: locally, and through the Netlify Function with Blobs
 npm run test:cloudflare                         # the end-to-end suite against the Cloudflare Worker, in Cloudflare's local runtime
-npm run test:spaces                             # OPE and atproto spaces, against Bluesky's spaces-alpha PDS (installs ~460 MB)
+npm run test:spaces                             # OPE and atproto spaces, against Bluesky's reference PDS (installs ~390 MB)
 ```
 
 Give the publisher the same `OPE_RS_CLIENT_SECRET`, or use `../run-demo.sh`, which does it for you.
@@ -63,11 +63,11 @@ The publisher's site signs readers in from its own server, as a confidential cli
 
 ## ATProto profile prototype
 
-A prototype of the spec's future ATProto profile (Profile E notes), built against the atproto spaces alpha (proposal 0016). A publisher with an atproto space under the `managedspace` policy can set the space's `managingApp` to this License Server. The space host then asks the License Server, for each reader, whether they may read. The answer comes from the reader's OPE subscription.
+A prototype of the spec's future ATProto profile (Profile E notes), built against atproto spaces (proposal 0016), in public beta since December 1, 2026. A publisher with an atproto space under the `managedspace` policy can set the space's `managingApp` to this License Server. The space host then asks the License Server, for each reader, whether they may read. The answer comes from the reader's OPE subscription.
 
 - **Identity:** the server publishes a `did:web` document at `/.well-known/did.json`. Its managing-app reference is `did:web:<host>#ope_space_manager`.
-- **Endpoint:** `GET /xrpc/com.atproto.managedspace.checkAccess?space=<space-ref>&repo=<reader DID>`. It requires atproto service auth from the space's authority: a JWT signed with the authority DID's key, addressed to this server and to this method. It returns `{ "read": <active subscription covering the space>, "write": false }`. A request with no `repo` (an anonymous read) gets `false` for both. The November 5 alpha's name for it, `checkUserAccess`, is answered too.
-- **Configuration:** `OPE_MANAGED_SPACES`, a JSON list of `{ "space": "at://<publisher DID>/space/<type>/<skey>", "resource": "<OPE resource>" }`. Off when unset.
+- **Endpoint:** `GET /xrpc/com.atproto.managedspace.checkAccess?space=<space-ref>&repo=<reader DID>`. It requires atproto service auth from the space's authority: a JWT signed with the authority DID's key, addressed to this server and to this method. It returns `{ "read": <active subscription covering the space>, "write": false }`. A request with no `repo` (an anonymous read) gets `false` for both. `space` may use the beta's `at:space/…` form or the alpha's `at://…/space/…` form. The November 5 alpha's name, `checkUserAccess`, is answered too.
+- **Configuration:** `OPE_MANAGED_SPACES`, a JSON list of `{ "space": "at:space/<publisher DID>/<type>/<skey>", "resource": "<OPE resource>" }`. The alpha's form, `at://<publisher DID>/space/<type>/<skey>`, still matches. Off when unset.
 - **Account linking** (`atproto-oauth.js`): on `/account`, a subscriber signs in with their atproto account. The License Server is an atproto OAuth client asking for scope `atproto`, which is identity only. It resolves the handle to a DID and a PDS, and finds the PDS's authorization server. It then sends a pushed authorization request with PKCE and a DPoP proof, and exchanges the code. It keeps the token response's `sub` (the DID) and throws the tokens away. The check that matters most: the authorization server that signed the account in must be the one the DID's own PDS names.
   - **Deployed:** the client ID is `<issuer>/oauth/atproto-client-metadata.json`.
   - **Local runs:** it uses atproto's loopback client, with the callback on `127.0.0.1`.
@@ -77,7 +77,7 @@ A prototype of the spec's future ATProto profile (Profile E notes), built agains
 Tested two ways:
 
 - **`test/atproto.test.js`** plays the space host, signing requests with a generated key pair. **`test/atproto-oauth.test.js`** checks the linking client's checks, against a faked network.
-- **`npm run test:spaces`** runs the License Server against **Bluesky's own spaces-alpha PDS**, in-process, using `@atproto/dev-env`. The whole path, unmocked:
+- **`npm run test:spaces`** runs the License Server against **Bluesky's reference PDS with spaces**, in-process, using `@atproto/dev-env`. The whole path, unmocked:
   1. The subscriber links their account through the PDS's real sign-in and consent pages, driven by Playwright. A denied consent links nothing.
   2. The publisher creates a managed space naming this server, and writes posts into it.
   3. When an app calls `authorizeSpaceSync`, the PDS resolves our `did:web` and calls `checkAccess` with the publisher's service auth. It issues a space credential only while the reader's subscription is active.
@@ -86,17 +86,17 @@ Tested two ways:
 
   It also runs a multi-user app (`integration/space-app.test.js`, using `../atproto-example/space-app.mjs`). `npm run space-app` in `integration/` serves that app's page against a real space, for trying it by hand. The app syncs the space once with one subscriber's session, then shows the posts only to users it holds a License Token for. A user without a subscription stays locked out, a user who subscribes from the app needs no linked atproto account, and a cancellation locks that user at the next token refresh.
 
-  Playwright is found from `integration/` or `NODE_PATH`; without it, the linking tests are skipped. It lives in `integration/`, with its own dependencies (about 460 MB), so the normal install and Cloudflare builds don't carry them. Its `package.json` pins every `@atproto` package to one alpha snapshot (currently November 12, 2026). The snapshot's version ranges also match broken placeholder releases (`@atproto/lex@0.0.0`, and `0.0.0-stage` builds of `lex-rpc` and `oauth-resolver`) that npm would otherwise install.
+  Playwright is found from `integration/` or `NODE_PATH`; without it, the linking tests are skipped. It lives in `integration/`, with its own dependencies (about 390 MB), so the normal install and Cloudflare builds don't carry them. Its `package.json` pins `@atproto/dev-env` 0.7.29, which brings PDS 0.6.1, the beta of December 1, 2026.
 
-The alpha has shipped two versions of this call, and the server answers both:
+atproto spaces have shipped two versions of this call, and the server answers both:
 
-| | Alpha of November 5 | Alpha of November 12, and the proposal |
+| | Alpha of November 5 | The beta (and the alpha since November 12) |
 |---|---|---|
 | Method | `checkUserAccess` | `checkAccess` |
-| Parameters | `space`, `user`, `access` (read or write), `clientId` | `space`, `repo` (absent for an anonymous read), `clientId` (absent for writes) |
+| Parameters | `space`, `user`, `access` (read or write), `clientId` | `space`, and `repo` and `clientId` when the host has them (`repo` is absent for an anonymous read) |
 | Answer | `{ "authorized": … }` | `{ "read": …, "write": … }` |
 
-A space host addresses its service auth to the managing app's `did#ope_space_manager` reference, and denies access if the managing app can't be reached. DID keys are read in both the current Multikey form and the older 2019 key types. `OPE_PLC_URL` sets the PLC directory (default `https://plc.directory`). It hasn't been tested against a live, hosted space yet: the alpha server is invite-only, and the public launch is expected within weeks.
+A space host addresses its service auth to the managing app's `did#ope_space_manager` reference, and denies access if the managing app can't be reached. DID keys are read in both the current Multikey form and the older 2019 key types. `OPE_PLC_URL` sets the PLC directory (default `https://plc.directory`). It hasn't been tested against a live, hosted space yet. Since the beta, hosted PDSes support spaces, so that's now possible.
 
 ## Endpoints
 

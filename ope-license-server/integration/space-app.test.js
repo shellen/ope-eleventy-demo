@@ -3,7 +3,7 @@
 
 // Proposal 0016 says a space credential admits an *app*, not each reader: the app may
 // sync with any one user's session, and must decide which of its users see what. This
-// test runs that on Bluesky's spaces-alpha PDS, with the real License Server:
+// test runs that on Bluesky's reference PDS, with the real License Server:
 //
 //   ada    subscribes and has linked an atproto account. That session lets the app sync.
 //   bobby  uses the same app and has no subscription. The app holds the posts, but that
@@ -56,7 +56,7 @@ before(async () => {
   publisher = await account("writer");
   ada = await account("adaline");
   bobby = await account("bobbie");
-  space = `at://${publisher.did}/space/${SPACE_TYPE}/paid`;
+  space = `at:space/${publisher.did}/${SPACE_TYPE}/paid`;
 
   // The publisher's OPE metadata for the Asset the space stands for (RFC 9728), and its Terms.
   const pub = express();

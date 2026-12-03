@@ -78,7 +78,7 @@
     <p class="eyebrow">Open Portable Entitlement · AT Protocol</p>
     <h1>Subscriber-only posts on atproto, with OPE deciding who reads</h1>
     <p class="lede">atproto <strong>spaces</strong> let a publisher keep posts that only some accounts can read. A space can hand each "may this person read?" decision to an outside service. Pointed at an <strong>OPE License Server</strong>, that question becomes "do they have an active subscription?", the same subscription that unlocks the publisher's site and every OPE app.</p>
-    <span class="status">● atproto spaces are in alpha. The whole path, from signing in to reading posts, passes against Bluesky's own spaces PDS run locally. It hasn't run against a hosted space yet.</span>
+    <span class="status">● atproto spaces are in public beta (since December 1, 2026). The whole path, from signing in to reading posts, passes against Bluesky's reference PDS run locally. It hasn't run against a hosted space yet.</span>
   </header>
 
   <section aria-labelledby="build-h">
@@ -115,7 +115,7 @@
     <div class="panel">
       <h3>Working now</h3>
       <ul>
-        <li><b>The whole path, tested against Bluesky's own spaces-alpha PDS</b> run locally: the subscriber signs in on the PDS's own page to link their account, the publisher writes posts into the space, the PDS asks the License Server, and an app reads the posts with the credential it gets. Unsubscribed, cancelled, and unlinked readers are refused.</li>
+        <li><b>The whole path, tested against Bluesky's reference PDS with spaces (the beta)</b> run locally: the subscriber signs in on the PDS's own page to link their account, the publisher writes posts into the space, the PDS asks the License Server, and an app reads the posts with the credential it gets. Unsubscribed, cancelled, and unlinked readers are refused.</li>
         <li><b>A multi-user app that checks each user.</b> The space admits the app, so the app syncs once and then checks each of its users with an OPE License Token. A subscriber sees the posts; another user of the same app doesn't; a user who subscribes from the app needs no atproto account linked; a cancellation locks that user's view at the next check. <a href="../space-app/">Try the space app</a> (on this blog, with a stand-in for the space).</li>
         <li><b>Account linking by signing in</b> (atproto OAuth, identity only). The License Server checks that the server vouching for the account is the one its own PDS names. Works on the live demo with a real Bluesky account.</li>
         <li>The License Server's managing-app endpoint, which checks that each request is signed by the space's owner, and its <code>did:web</code> identity.</li>
@@ -126,16 +126,16 @@
     <div class="panel">
       <h3>Not yet</h3>
       <ul>
-        <li><b>A hosted space.</b> The spaces alpha server is invite-only, and the launch is expected within weeks.</li>
-        <li><b>Live access.</b> The live License Server doesn't manage any space until it's configured with one, and there's no hosted space to configure yet.</li>
+        <li><b>A hosted space.</b> Not yet tried. Since the beta, hosted PDSes support spaces, so it's now possible.</li>
+        <li><b>Live access.</b> The live License Server doesn't manage any space until it's configured with one.</li>
         <li><b>Early cancellation.</b> Only the publisher's server can cancel a credential before it expires; the License Server can't ask it to yet.</li>
         <li><b>A real space on this blog.</b> The space app here syncs a stand-in; a real space only runs locally (<code>npm run space-app</code>).</li>
-        <li><b>A stable API.</b> Names still change from week to week: on November 12 the call for a credential was renamed, and the access check settled on <code>checkAccess</code>. The License Server answers the old name too.</li>
+        <li><b>A stable API.</b> The beta aims to stay backward compatible, but it is a beta. The License Server still answers the alpha's names and address form.</li>
       </ul>
     </div>
   </section>
 
-  <footer>Sources: <a href="https://github.com/bluesky-social/proposals/tree/main/0016-permissioned-data">atproto permissioned data proposal (0016)</a> · <a href="https://atproto.com/blog/atproto-spaces-alpha">spaces alpha announcement</a> · <a href="https://feedspec.org/ope/spec/0.2/">OPE v0.2 draft, Profile E</a></footer>
+  <footer>Sources: <a href="https://github.com/bluesky-social/proposals/tree/main/0016-permissioned-data">atproto permissioned data proposal (0016)</a> · <a href="https://atproto.com/blog/the-spaces-public-beta-is-now-live">spaces public beta announcement</a> · <a href="https://feedspec.org/ope/spec/0.2/">OPE v0.2, Profile E</a></footer>
 </div>
 
 <script>
@@ -173,10 +173,10 @@
     const skey = $("skey").value.trim() || "subscribers";
     const ls = $("ls").value.trim().replace(/\/$/, "");
     const managingApp = `${didWeb(ls)}#ope_space_manager`;
-    const space = `at://<span class="seg-auth">${esc(did)}</span>/space/<span class="seg-type">${esc(type)}</span>/${esc(skey)}`;
+    const space = `at:space/<span class="seg-auth">${esc(did)}</span>/<span class="seg-type">${esc(type)}</span>/${esc(skey)}`;
     const record = `${space}/<span class="seg-reader">${esc(did)}</span>/${esc(type)}/3l2xample`;
     const policy = JSON.stringify({ $type: "com.atproto.managedspace.policy", managingApp }, null, 2);
-    const config = JSON.stringify([{ space: `at://${did}/space/${type}/${skey}`, resource: "https://<publisher site>/posts/" }], null, 2);
+    const config = JSON.stringify([{ space: `at:space/${did}/${type}/${skey}`, resource: "https://<publisher site>/posts/" }], null, 2);
     $("result").innerHTML = `
       <div class="profile">${avatar ? `<img src="${esc(avatar)}" alt="">` : `<img alt="">`}<div><b>${esc(displayName || handle)}</b><span>@${esc(handle)} · ${esc(did)}</span></div></div>
       <dl class="addr">

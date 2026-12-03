@@ -99,7 +99,8 @@ export function atprotoSpaceSource({ space, spaceHost, collection }) {
       const { credential } = await xrpc(spaceHost, "com.atproto.space.authorizeSpaceSync", {
         body: { space, credentialKey: key.did, delegationToken },
       });
-      const authority = /^at:\/\/([^/]+)\//.exec(space)[1];
+      // The authority DID: "at:space/<authority>/…" (beta), or "at://<authority>/space/…" (alpha).
+      const authority = /^at:(?:space\/|\/\/)([^/]+)\//.exec(space)[1];
       // The writer set: every repo that holds data in the space, asked of the space host
       // (so the signature is addressed to the authority). Removed writers are skipped.
       const { repos: entries = [] } = await xrpc(spaceHost, "com.atproto.space.listWriters", {
