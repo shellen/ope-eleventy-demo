@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ title | default("OPE Demo Blog") }}</title>
-  <link rel="alternate" type="application/json" href="/feed.json" title="JSON Feed">
+  <link rel="alternate" type="application/feed+json" href="/feed.json" title="JSON Feed">
+  <link rel="alternate" type="application/atom+xml" href="/atom.xml" title="Atom">
   <link rel="terms-of-service" href="/terms/">
   {%- if ope_gated or ope_unlocked %}
   {#- Paywalled content, marked for search engines (Web profile SHOULD). #}
@@ -42,6 +43,7 @@
     <nav>
       <a href="/">Posts</a>
       <a href="/feed.json">JSON Feed</a>
+      <a href="/atom.xml">Atom</a>
       <a href="/subscribe/">Subscribe</a>
       <span class="ope-badge">OPE-enabled</span>
     </nav>

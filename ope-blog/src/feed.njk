@@ -12,7 +12,7 @@ eleventyExcludeFromCollections: true
   "_ope": {
     "about": "https://feedspec.org/ope/ns/0.2",
     "resource": "{{ scope.scope }}",
-    "offers": {{ scope.offers | opeJson | safe }}
+    "offers": {{ scope.offers | opeOffers | opeJson | safe }}
   },
   "items": [
     {%- for post in collections.post | reverse %}
