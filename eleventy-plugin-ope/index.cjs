@@ -66,6 +66,32 @@ function metadataPath(identifier) {
   return "/.well-known/oauth-protected-resource" + (pathname === "/" ? "" : pathname);
 }
 
+// ── Feeds profile in XML (RSS and Atom) ─────────────────────────────
+
+function escapeXml(value) {
+  return String(value).replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]);
+}
+
+function attributesXml(pairs) {
+  return pairs.filter(([, value]) => value !== undefined && value !== null && value !== "")
+    .map(([name, value]) => ` ${name}="${escapeXml(value)}"`).join("");
+}
+
+// One Offer as an ope:offer element, naming the scope or Asset it covers (Feeds profile).
+// metadata is given only for an item whose Offers differ from its scope's.
+function offerXml(offer, resource, metadata) {
+  const payment = offer.payment || {};
+  const children = [
+    `<ope:name>${escapeXml(offer.name)}</ope:name>`,
+    `<ope:payment${attributesXml([["type", payment.type], ["amount", payment.amount], ["currency", payment.currency], ["period", payment.period]])}/>`,
+    offer.purchase_url ? `<ope:purchase-url>${escapeXml(offer.purchase_url)}</ope:purchase-url>` : "",
+    offer.entitlement_types?.length ? `<ope:entitlement-types>${escapeXml(offer.entitlement_types.join(" "))}</ope:entitlement-types>` : "",
+    offer.terms ? `<ope:terms${attributesXml([["url", offer.terms.url], ["sha256", offer.terms.sha256], ["type", offer.terms.type]])}/>` : "",
+    offer.preview_note ? `<ope:preview-note>${escapeXml(offer.preview_note)}</ope:preview-note>` : "",
+  ].filter(Boolean);
+  return `<ope:offer${attributesXml([["resource", resource], ["metadata", metadata], ["id", offer.id]])}>${children.join("")}</ope:offer>`;
+}
+
 // ── Plugin ──────────────────────────────────────────────────────────
 
 module.exports = function opePlugin(eleventyConfig, config) {
@@ -85,6 +111,10 @@ module.exports = function opePlugin(eleventyConfig, config) {
 
   // Filters used by templates.
   eleventyConfig.addFilter("opeJson", (value) => JSON.stringify(value, null, 2));
+  // A scope's Offers as a feed carries them: with the publisher's Terms filled in (Offers §6.2 requires terms).
+  eleventyConfig.addFilter("opeOffers", (offers) => withTerms(config, offers || []));
+  eleventyConfig.addFilter("opeOfferXml", (offer, resource, metadata) => offerXml(offer, resource, metadata));
+  eleventyConfig.addFilter("opeMetadataUrl", (post) => absolute(metadataPath(absolute(post.url))));
   eleventyConfig.addFilter("opeAbsolute", absolute);
   eleventyConfig.addFilter("opeItemOffers", (post) =>
     withTerms(config, itemOffers(config, absolute(post.url), post.data.ope_offers || [])));
@@ -198,6 +228,7 @@ module.exports = function opePlugin(eleventyConfig, config) {
 };
 
 module.exports.OPE_VERSION = OPE_VERSION;
+module.exports.offerXml = offerXml;
 module.exports.scopeMetadata = scopeMetadata;
 module.exports.itemMetadata = itemMetadata;
 module.exports.scopeFor = scopeFor;

@@ -1,0 +1,39 @@
+---
+permalink: atom.xml
+eleventyExcludeFromCollections: true
+---
+{#- ABOUTME: Atom feed with OPE v0.2 extensions (Feeds profile): Offers once at feed level, gated entries marked. -#}
+{#- ABOUTME: An entry with Offers of its own carries them, naming its per-URL metadata; any other gated entry carries ope:asset. -#}
+{%- set scope = ope.scopes[0] -%}
+{%- set posts = collections.post | reverse -%}
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:ope="https://feedspec.org/ope/ns/0.2">
+  <title>{{ ope.publisherName }}</title>
+  <id>{{ ope.siteUrl }}/</id>
+  <link href="{{ ope.siteUrl }}/"/>
+  <link rel="self" type="application/atom+xml" href="{{ ope.siteUrl }}/atom.xml"/>
+  <updated>{{ posts[0].date.toISOString() }}</updated>
+  {%- for offer in scope.offers | opeOffers %}
+  {{ offer | opeOfferXml(scope.scope) | safe }}
+  {%- endfor %}
+  {%- for post in posts %}
+  <entry>
+    <id>{{ post.url | opeAbsolute }}</id>
+    <title>{{ post.data.title }}</title>
+    <link href="{{ post.url | opeAbsolute }}"/>
+    <updated>{{ post.date.toISOString() }}</updated>
+    {%- if post.data.ope_gated %}
+    <summary type="html">{{ post.content | opePreview(280) }}</summary>
+    {%- if post.data.ope_offers %}
+    {%- for offer in post | opeItemOffers %}
+    {{ offer | opeOfferXml(post.url | opeAbsolute, post | opeMetadataUrl) | safe }}
+    {%- endfor %}
+    {%- else %}
+    <ope:asset resource="{{ post.url | opeAbsolute }}"/>
+    {%- endif %}
+    {%- else %}
+    <content type="html">{{ post.content }}</content>
+    {%- endif %}
+  </entry>
+  {%- endfor %}
+</feed>
