@@ -132,6 +132,12 @@ describe("discovery", () => {
     assert.ok(feed._ope.offers.length >= 1);
     assert.equal(feed._ope.about, "https://feedspec.org/ope/ns/0.2");
   });
+
+  it("gives every feed-level Offer its Terms, which spec §6.2 requires", async () => {
+    const feed = await (await get(`${SITE}/feed.json`)).json();
+    // The site is built for its own address, not the test server's, so Terms is checked by its page.
+    for (const offer of feed._ope.offers) assert.equal(offer.terms?.url && new URL(offer.terms.url).pathname, "/terms/", `Offer ${offer.id} has no Terms`);
+  });
 });
 
 describe("requests without a usable token", () => {

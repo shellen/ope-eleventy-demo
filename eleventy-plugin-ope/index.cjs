@@ -86,6 +86,8 @@ module.exports = function opePlugin(eleventyConfig, config) {
   // Filters used by templates.
   eleventyConfig.addFilter("opeJson", (value) => JSON.stringify(value, null, 2));
   eleventyConfig.addFilter("opeAbsolute", absolute);
+  // Feed-level Offers get the same defaults as an item's: every Offer carries Terms (spec §6.2).
+  eleventyConfig.addFilter("opeOffers", (offers) => withTerms(config, offers || []));
   eleventyConfig.addFilter("opeItemOffers", (post) =>
     withTerms(config, itemOffers(config, absolute(post.url), post.data.ope_offers || [])));
   eleventyConfig.addFilter("opePreview", (content, maxChars = 280) => {
